@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Kallanum Polisum (കള്ളനും പോലീസും) — 3D Multiplayer Tabletop Game</title>
+  <meta name="description" content="Play Kallanum Polisum (കള്ളനും പോലീസും) in real time with up to 15 friends on a photorealistic 3D wooden tabletop with bilingual English and Malayalam support." />
+  <meta name="theme-color" content="#0e0a07" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2318110c'/%3E%3Ccircle cx='16' cy='16' r='11' fill='none' stroke='%23d4af5e' stroke-width='2'/%3E%3Cpath d='M10 20l1.5-8 3.5 3.5L16 10l1 5.5L20.5 12 22 20H10z' fill='%23d4af5e'/%3E%3C/svg%3E" />
+
+  <!-- Editorial serif + clean modern UI + readable Malayalam Google Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Malayalam:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <!-- Full-viewport 3D Tabletop Canvas (always alive behind glass UI) -->
+  <div id="table-3d-container" aria-hidden="true"></div>
+  <div class="room-vignette" aria-hidden="true"></div>
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Toast Notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ============================== -->
+  <!-- VIEW 1: HOME / ENTRY SCREEN    -->
+  <!-- ============================== -->
+  <section id="view-home" class="view view-home active">
+    <header class="top-bar home-top-bar">
+      <div class="top-bar-left">
+        <button id="btn-home-rules" class="glass-btn btn-sm" type="button" data-i18n="howToPlay">How to Play</button>
+        <button id="btn-home-roles" class="glass-btn btn-sm" type="button" data-i18n="roleHierarchy">Role Hierarchy</button>
+      </div>
+      <div class="top-bar-right">
+        <button id="btn-home-mute" class="glass-btn btn-icon-label btn-sm mute-toggle" type="button" aria-label="Toggle sound">
+          <span class="mute-icon"></span>
+          <span class="mute-label" data-i18n="soundOn">Sound On</span>
+        </button>
+        <button id="btn-home-lang" class="lang-toggle glass-btn btn-sm" type="button" aria-label="Switch Language">
+          <span data-lang-opt="en" class="active">English</span>
+          <span class="lang-sep">|</span>
+          <span data-lang-opt="ml">മലയാളം</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="home-shell">
+      <div class="home-hero">
+        <h1 class="brand-title" data-i18n="brandTitle">Kallanum Polisum</h1>
+        <p class="brand-subtitle-ml">കള്ളനും പോലീസും</p>
+        <p class="brand-tagline" data-i18n="tagline">Gather up to 15 friends around the table. Folded slips, sharp instincts, one hidden Thief.</p>
+      </div>
+
+      <div class="home-card glass-panel">
+        <!-- Profile Setup -->
+        <div class="profile-section">
+          <div class="section-label" data-i18n="yourProfile">Your Seat &amp; Portrait</div>
+
+          <div class="profile-row">
+            <div class="avatar-preview-wrap">
+              <img id="home-avatar-preview" src="/avatars/avatar-1.jpg" alt="Selected portrait" class="avatar-preview" />
+            </div>
+            <div class="profile-inputs">
+              <label for="input-player-name" class="field-label" data-i18n="displayNameLabel">Display Name</label>
+              <input id="input-player-name" type="text" maxlength="22" autocomplete="name" class="text-input" data-i18n-placeholder="displayNamePlaceholder" placeholder="Enter your name" />
+            </div>
+          </div>
+
+          <div class="avatar-picker-block">
+            <div class="field-sublabel" data-i18n="chooseAvatar">Choose Portrait or Upload Photo</div>
+            <div class="avatar-picker-row">
+              <div id="home-avatar-presets" class="avatar-presets"></div>
+              <div class="avatar-upload-actions">
+                <label class="glass-btn btn-xs upload-btn" for="input-avatar-upload">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  <span data-i18n="uploadPhoto">Upload Photo</span>
+                </label>
+                <input id="input-avatar-upload" type="file" accept="image/*" hidden />
+
+                <label class="glass-btn btn-xs upload-btn" for="input-avatar-camera">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <span data-i18n="takePhoto">Camera</span>
+                </label>
+                <input id="input-avatar-camera" type="file" accept="image/*" capture="user" hidden />
+              </div>
+            </div>
+            <p class="field-hint" data-i18n="photoHint">JPG/PNG auto-cropped &amp; resized for fast play.</p>
+          </div>
+        </div>
+
+        <div class="panel-divider"></div>
+
+        <!-- Room Mode Tabs -->
+        <div class="room-tabs" role="tablist">
+          <button id="tab-create" class="room-tab active" type="button" role="tab" aria-selected="true" data-i18n="createRoomTab">Create Room</button>
+          <button id="tab-join" class="room-tab" type="button" role="tab" aria-selected="false" data-i18n="joinRoomTab">Join Room</button>
+        </div>
+
+        <!-- Create Room Form -->
+        <form id="form-create-room" class="room-form">
+          <div class="rounds-selector">
+            <div class="rounds-header">
+              <label for="input-total-rounds" class="field-label" data-i18n="roundsLabel">Number of Rounds</label>
+              <span id="label-rounds-val" class="rounds-value">5 Rounds</span>
+            </div>
+            <input id="input-total-rounds" type="range" min="1" max="10" value="5" class="brass-slider" />
+            <div class="slider-ticks">
+              <span>1</span><span>5</span><span>10</span>
+            </div>
+          </div>
+          <button id="btn-create-room" type="submit" class="primary-btn btn-block" data-i18n="createRoomBtn">Host New Table</button>
+        </form>
+
+        <!-- Join Room Form -->
+        <form id="form-join-room" class="room-form hidden">
+          <div class="field-group">
+            <label for="input-room-code" class="field-label" data-i18n="roomCodeLabel">4-Digit Room Code</label>
+            <input id="input-room-code" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" class="text-input code-input" data-i18n-placeholder="roomCodePlaceholder" placeholder="e.g. 4821" />
+          </div>
+          <button id="btn-join-room" type="submit" class="primary-btn btn-block" data-i18n="joinRoomBtn">Join Table</button>
+        </form>
+
+        <p id="home-error" class="inline-error hidden" role="alert"></p>
+        <p class="home-footnote" data-i18n="minPlayersNotice">Supports 3 to 15 players • Mobile-first 3D Tabletop</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- ============================== -->
+  <!-- VIEW 2: GAME ROOM (3D TABLE)   -->
+  <!-- ============================== -->
+  <section id="view-game" class="view view-game">
+    <!-- Top HUD Bar -->
+    <header class="top-bar game-top-bar">
+      <div class="top-bar-left">
+        <div class="room-chip">
+          <span class="room-chip-label" data-i18n="roomLabel">Room</span>
+          <strong id="hud-room-code">----</strong>
+          <button id="btn-copy-code" class="chip-action" type="button" data-i18n-title="copyCode" title="Copy Code">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+        </div>
+        <div id="hud-round-chip" class="round-chip hidden"></div>
+        <div id="hud-police-bounty" class="bounty-chip hidden"></div>
+      </div>
+
+      <div class="top-bar-right">
+        <button id="btn-game-rules" class="glass-btn btn-xs hide-xs" type="button" data-i18n="howToPlay">How to Play</button>
+        <button id="btn-game-roles" class="glass-btn btn-xs" type="button" data-i18n="roleHierarchy">Roles</button>
+        <button id="btn-game-admin" class="glass-btn btn-xs btn-brass hidden" type="button" data-i18n="adminPanel">Admin Panel</button>
+        <button id="btn-game-mute" class="glass-btn btn-xs mute-toggle" type="button" aria-label="Toggle sound">
+          <span class="mute-icon"></span>
+        </button>
+        <button id="btn-game-lang" class="lang-toggle glass-btn btn-xs" type="button" aria-label="Switch Language">
+          <span data-lang-opt="en" class="active">EN</span>
+          <span class="lang-sep">|</span>
+          <span data-lang-opt="ml">മലയാളം</span>
+        </button>
+        <button id="btn-leave-room" class="glass-btn btn-xs btn-subtle-danger" type="button" data-i18n="leaveRoom">Leave</button>
+      </div>
+    </header>
+
+    <!-- Live Status Banner -->
+    <div id="status-banner" class="status-banner glass-panel">
+      <span id="status-banner-text">Waiting for players...</span>
+    </div>
+
+    <!-- LOBBY OVERLAY PANEL -->
+    <div id="lobby-overlay" class="lobby-overlay hidden">
+      <div class="lobby-card glass-panel">
+        <div class="lobby-header">
+          <div>
+            <h2 data-i18n="waitingPlayers">Waiting for Players</h2>
+            <p id="lobby-invite-text" class="lobby-sub">Share room code ---- with friends.</p>
+          </div>
+          <span id="lobby-seat-count" class="seat-counter">1 / 15 Seated</span>
+        </div>
+
+        <div id="lobby-players-grid" class="lobby-players-grid"></div>
+
+        <div id="lobby-host-controls" class="lobby-host-controls hidden">
+          <div class="lobby-rounds-row">
+            <label for="lobby-rounds-input" class="field-label" data-i18n="roundsSetting">Total Rounds</label>
+            <div class="rounds-stepper">
+              <input id="lobby-rounds-input" type="range" min="1" max="10" value="5" class="brass-slider" />
+              <span id="lobby-rounds-value" class="rounds-value-sm">5</span>
+            </div>
+          </div>
+          <div class="lobby-actions-row">
+            <button id="btn-copy-link" class="glass-btn" type="button" data-i18n="copyLink">Copy Invite Link</button>
+            <button id="btn-start-game" class="primary-btn" type="button" data-i18n="startGameBtn">Deal Round 1</button>
+          </div>
+          <p id="lobby-min-hint" class="lobby-hint"></p>
+        </div>
+
+        <div id="lobby-guest-wait" class="lobby-guest-wait hidden">
+          <button id="btn-guest-copy-link" class="glass-btn btn-sm" type="button" data-i18n="copyLink">Copy Invite Link</button>
+          <span data-i18n="waitingForHost">Waiting for host to start the game...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAUSED OVERLAY -->
+    <div id="paused-overlay" class="paused-overlay hidden">
+      <div class="paused-card glass-panel">
+        <h2 data-i18n="phasePaused">Game Paused by Host</h2>
+        <p data-i18n="phasePausedSub">Please wait until the host resumes the round.</p>
+        <button id="btn-paused-resume" class="primary-btn hidden" type="button" data-i18n="adminResumeBtn">Resume Game</button>
+      </div>
+    </div>
+
+    <!-- BOTTOM ACTION DOCK (Active Game Controls) -->
+    <div id="game-bottom-dock" class="game-bottom-dock hidden">
+      <!-- Quick suspect selector bar for Police (accessible on small mobile screens alongside 3D raycasting) -->
+      <div id="police-suspect-strip" class="suspect-strip glass-panel hidden">
+        <div class="suspect-strip-label" data-i18n="accusePrompt">Tap a suspect to accuse:</div>
+        <div id="suspect-strip-items" class="suspect-strip-items"></div>
+      </div>
+
+      <div class="dock-buttons-row">
+        <button id="btn-view-my-slip" class="glass-btn dock-btn hidden" type="button">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <span data-i18n="viewMySlip">View My Slip</span>
+        </button>
+
+        <button id="btn-reveal-police" class="primary-btn dock-btn btn-police-reveal hidden" type="button">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l3 2.5 4 .5 1 4 2 3-2 3-1 4-4 .5L12 22l-3-2.5-4-.5-1-4-2-3 2-3 1-4 4-.5L12 2z"/></svg>
+          <span data-i18n="revealPoliceBtn">Reveal Police</span>
+        </button>
+
+        <button id="btn-speak-pulse" class="glass-btn dock-btn" type="button">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+          <span data-i18n="speak">Speak</span>
+        </button>
+
+        <button id="btn-skip-deal" class="glass-btn dock-btn hidden" type="button" data-i18n="skipAnim">Skip</button>
+      </div>
+    </div>
+
+    <!-- PRIVATE UNFOLDED PAPER SLIP MODAL -->
+    <div id="slip-modal" class="modal-backdrop slip-modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="slip-unfold-stage">
+        <div id="paper-slip-card" class="paper-slip-card">
+          <div class="slip-crease slip-crease-h"></div>
+          <div class="slip-crease slip-crease-v"></div>
+          <div class="slip-header-label" data-i18n="secretSlipTitle">Your Private Slip</div>
+          <div id="slip-role-emblem" class="slip-role-emblem"></div>
+          <h2 id="slip-role-title" class="slip-role-title">King</h2>
+          <p id="slip-role-sub" class="slip-role-sub">രാജാവ്</p>
+          <div id="slip-role-points" class="slip-role-points">250 pts</div>
+          <p id="slip-role-note" class="slip-role-note"></p>
+          <button id="btn-close-slip" class="slip-close-btn" type="button" data-i18n="hideSlip">Keep Secret</button>
+        </div>
+        <p class="slip-outside-hint" data-i18n="secretSlipSub">Tap outside to hide it from prying eyes</p>
+      </div>
+    </div>
+
+    <!-- ACCUSATION CONFIRM POPUP -->
+    <div id="accuse-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="confirm-card glass-panel">
+        <img id="accuse-avatar" src="/avatars/avatar-1.jpg" alt="Suspect portrait" class="confirm-avatar" />
+        <h3 id="accuse-text">Accuse Player as the Thief?</h3>
+        <div class="confirm-actions">
+          <button id="btn-accuse-cancel" class="glass-btn" type="button" data-i18n="cancelBtn">Cancel</button>
+          <button id="btn-accuse-confirm" class="primary-btn btn-crimson" type="button" data-i18n="confirmBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRAMATIC ROUND REVEAL OVERLAY -->
+    <div id="reveal-modal" class="modal-backdrop reveal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="reveal-card glass-panel">
+        <div id="reveal-outcome-badge" class="reveal-outcome-badge">Thief Caught!</div>
+        <p id="reveal-outcome-sub" class="reveal-outcome-sub"></p>
+
+        <div class="reveal-section-title" data-i18n="roundBreakdownTitle">All Roles Revealed</div>
+        <div id="reveal-list" class="reveal-list"></div>
+
+        <div class="reveal-footer">
+          <button id="btn-next-round" class="primary-btn hidden" type="button" data-i18n="nextRoundBtn">Deal Next Round</button>
+          <p id="reveal-wait-host" class="lobby-hint hidden" data-i18n="waitingHostNext">Waiting for host to deal next round...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- FINAL LEADERBOARD / PODIUM OVERLAY -->
+    <div id="podium-overlay" class="modal-backdrop podium-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="podium-card glass-panel">
+        <h2 class="podium-title" data-i18n="podiumTitle">Final Standings</h2>
+        <p id="podium-subtitle" class="podium-subtitle"></p>
+
+        <div id="podium-top3" class="podium-top3"></div>
+
+        <div class="podium-section-title" data-i18n="standingsTitle">Complete Leaderboard</div>
+        <div id="podium-full-list" class="podium-full-list"></div>
+
+        <!-- Dedicated Instagram Creator Card on Final Leaderboard -->
+        <a href="https://www.instagram.com/__abdulla_anwer__?gwpx=MXdrcDdwZmFzbWh4Mw==" target="_blank" rel="noopener noreferrer" class="insta-podium-card">
+          <div class="insta-podium-left">
+            <div class="insta-icon-badge">
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+            </div>
+            <div>
+              <strong data-i18n="instaCardTitle">Follow on Instagram for more games &amp; updates!</strong>
+              <span data-i18n="instaCardSub">Created with craft by @__abdulla_anwer__</span>
+            </div>
+          </div>
+          <span class="insta-follow-pill" data-i18n="followBtn">Follow</span>
+        </a>
+
+        <div class="podium-actions">
+          <button id="btn-play-again" class="primary-btn hidden" type="button" data-i18n="playAgainBtn">Play Again</button>
+          <button id="btn-back-lobby" class="glass-btn hidden" type="button" data-i18n="backToLobbyBtn">Back to Lobby</button>
+          <button id="btn-podium-leave" class="glass-btn" type="button" data-i18n="leaveRoom">Leave</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HOST ADMIN DRAWER (Hidden from regular players) -->
+    <aside id="admin-drawer" class="admin-drawer glass-panel hidden" aria-label="Host Admin Panel">
+      <div class="admin-header">
+        <div>
+          <h3 data-i18n="adminTitle">Host Admin Dashboard</h3>
+          <p data-i18n="adminSub">Visible only to room creator</p>
+        </div>
+        <button id="btn-close-admin" class="glass-btn btn-xs" type="button" aria-label="Close">✕</button>
+      </div>
+
+      <div class="admin-stats-grid">
+        <div class="admin-stat-box">
+          <span data-i18n="adminStatus">Room Status</span>
+          <strong id="admin-stat-phase">LOBBY</strong>
+        </div>
+        <div class="admin-stat-box">
+          <span data-i18n="adminConnected">Online</span>
+          <strong id="admin-stat-online">1/1</strong>
+        </div>
+        <div class="admin-stat-box">
+          <span data-i18n="adminPicked">Slips Picked</span>
+          <strong id="admin-stat-picked">0/0</strong>
+        </div>
+      </div>
+
+      <div class="admin-controls-row">
+        <button id="btn-admin-pause" class="glass-btn btn-sm" type="button" data-i18n="adminPauseBtn">Pause Game</button>
+        <button id="btn-admin-end" class="glass-btn btn-sm btn-subtle-danger" type="button" data-i18n="adminEndGameBtn">End Game Early</button>
+        <button id="btn-admin-lobby" class="glass-btn btn-sm" type="button" data-i18n="adminReturnLobbyBtn">Reset to Lobby</button>
+      </div>
+
+      <p class="admin-fair-note" data-i18n="adminFairPlayNote">Fair-play lock: players’ secret roles remain hidden until Round Reveal.</p>
+
+      <div class="admin-section-title" data-i18n="adminPlayersTitle">Seated Players</div>
+      <div id="admin-players-list" class="admin-players-list"></div>
+
+      <div class="admin-section-title" data-i18n="adminLogTitle">Live Activity Log</div>
+      <div id="admin-log-list" class="admin-log-list"></div>
+    </aside>
+  </section>
+
+  <!-- ============================== -->
+  <!-- MODALS: HOW TO PLAY & ROLES    -->
+  <!-- ============================== -->
+  <div id="modal-rules" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="info-modal-card glass-panel">
+      <div class="info-modal-header">
+        <h2 data-i18n="howToPlayTitle">How to Play</h2>
+        <button class="glass-btn btn-xs modal-close" data-close="modal-rules" type="button">✕</button>
+      </div>
+      <div id="rules-content" class="rules-list"></div>
+      <button class="primary-btn btn-block modal-close" data-close="modal-rules" type="button" data-i18n="closeBtn">Close</button>
+    </div>
+  </div>
+
+  <div id="modal-roles" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="info-modal-card glass-panel">
+      <div class="info-modal-header">
+        <div>
+          <h2 data-i18n="rolesModalTitle">Exact Role Hierarchy</h2>
+          <p class="info-modal-sub" data-i18n="rolesModalSubtitle">Police &amp; Thief are always included in every round. Remaining seats fill strictly from King down to Helper.</p>
+        </div>
+        <button class="glass-btn btn-xs modal-close" data-close="modal-roles" type="button">✕</button>
+      </div>
+      <div id="roles-catalog-content" class="roles-catalog"></div>
+      <button class="primary-btn btn-block modal-close" data-close="modal-roles" type="button" data-i18n="closeBtn">Close</button>
+    </div>
+  </div>
+
+  <!-- ============================== -->
+  <!-- CREATOR BRANDING WATERMARK     -->
+  <!-- ============================== -->
+  <div id="creator-badge" class="creator-badge">
+    <svg class="insta-mini-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+      <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+      <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+    </svg>
+    <span class="creator-text" data-i18n="madeByText">Made by @__abdulla_anwer__</span>
+    <a class="creator-follow-btn" href="https://www.instagram.com/__abdulla_anwer__?gwpx=MXdrcDdwZmFzbWh4Mw==" target="_blank" rel="noopener noreferrer" data-i18n="followBtn">Follow</a>
+  </div>
+
+  <!-- Socket.io Client + App Modules -->
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
